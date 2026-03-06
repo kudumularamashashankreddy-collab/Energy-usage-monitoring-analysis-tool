@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<!-- CO2: HTML Forms, Semantic Tags & CSS Layouts -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EnergyIQ – Room Analysis</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="app-layout">
+
+  <nav class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-brand">
+        <div class="brand-icon">⚡</div>
+        <div class="brand-name">Energy<span style="color:var(--green)">IQ</span></div>
+      </div>
+    </div>
+    <div class="sidebar-user">
+      <div class="user-avatar-circle user-avatar"></div>
+      <div class="sidebar-user-info">
+        <div class="user-name">Loading...</div>
+        <div class="user-flat">—</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-title">Main</div>
+      <a class="nav-item" href="dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+      <a class="nav-item active" href="rooms.html"><span class="nav-icon">🏠</span> Room Analysis</a>
+      <a class="nav-item" href="billing.html"><span class="nav-icon">💰</span> Billing</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn-logout" onclick="logout()">🚪 Sign Out</button>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1>Room-wise Analysis</h1>
+        <p>Per-room power consumption and appliance tracking</p>
+      </div>
+      <div class="topbar-right">
+        <div class="live-badge"><div class="live-dot"></div> Live</div>
+      </div>
+    </header>
+
+    <div class="page-body">
+
+      <!-- Summary Stat Row -->
+      <div class="stats-grid" id="roomStatCards"></div>
+
+      <!-- Tab selector -->
+      <div class="tabs">
+        <button class="tab-btn active" onclick="setView('cards')">🏠 Room Cards</button>
+        <button class="tab-btn" onclick="setView('table')">📋 Table View</button>
+        <button class="tab-btn" onclick="setView('chart')">📊 Chart View</button>
+      </div>
+
+      <!-- ROOM CARDS VIEW -->
+      <div id="viewCards">
+        <div class="rooms-grid" id="roomsGrid"></div>
+      </div>
+
+      <!-- TABLE VIEW -->
+      <div id="viewTable" style="display:none">
+        <div class="chart-card">
+          <div class="chart-card-header"><div><h3>Room Consumption Table</h3><p>All rooms with appliance breakdown</p></div></div>
+          <div style="overflow-x:auto">
+            <table class="data-table" id="roomsTable">
+              <thead><tr>
+                <th>Room</th>
+                <th>Appliances</th>
+                <th>Daily (kWh)</th>
+                <th>Monthly (kWh)</th>
+                <th>Yearly (kWh)</th>
+                <th>Monthly Cost (₹)</th>
+              </tr></thead>
+              <tbody id="roomsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHART VIEW -->
+      <div id="viewChart" style="display:none">
+        <div class="grid-2">
+          <div class="chart-card">
+            <div class="chart-card-header"><div><h3>Daily kWh by Room</h3><p>Horizontal bar comparison</p></div></div>
+            <div class="chart-container"><canvas id="roomBarChart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-card-header"><div><h3>Monthly Cost by Room</h3><p>Estimated ₹ per room</p></div></div>
+            <div class="chart-container"><canvas id="roomCostChart"></canvas></div>
+          </div>
+        </div>
+        <div class="chart-card" style="margin-top:20px">
+          <div class="chart-card-header"><div><h3>Appliance-Level Breakdown</h3><p>Wattage across all appliances</p></div></div>
+          <div class="chart-container"><canvas id="applianceChart" style="max-height:300px"></canvas></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="js/auth.js"></script>
+<script src="js/data.js"></script>
+<!-- CO3 & CO4: JS Programming + DOM Manipulation -->
+<script>
+const user = checkAuth();
+populateUserInfo();
+
+const rooms = getRoomsForUser(user.username);
+const totalDaily = rooms.reduce((s,r)=>s+calcRoomDaily(r),0);
+
+Chart.defaults.color = '#64748b';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+const cf = {family:"'DM Sans',sans-serif",size:11};
+
+// Stat Cards
+const totalMonthly = totalDaily * 30;
+const totalBill = calcBill(totalMonthly);
+const maxRoom = rooms.reduce((a,b)=>calcRoomDaily(a)>calcRoomDaily(b)?a:b);
+const minRoom = rooms.reduce((a,b)=>calcRoomDaily(a)<calcRoomDaily(b)?a:b);
+document.getElementById('roomStatCards').innerHTML = `
+  <div class="stat-card green animate-in delay-1">
+    <div class="stat-header"><span class="stat-icon">🏠</span><span class="stat-badge same">${rooms.length} rooms</span></div>
+    <div class="stat-value">${totalDaily.toFixed(1)}<span>kWh/day</span></div>
+    <div class="stat-label">Total Daily Usage</div>
+  </div>
+  <div class="stat-card blue animate-in delay-2">
+    <div class="stat-header"><span class="stat-icon">📅</span><span class="stat-badge same">30 days</span></div>
+    <div class="stat-value">${totalMonthly.toFixed(0)}<span>kWh</span></div>
+    <div class="stat-label">Total Monthly Usage</div>
+  </div>
+  <div class="stat-card amber animate-in delay-3">
+    <div class="stat-header"><span class="stat-icon">⚠️</span><span class="stat-badge up">Highest</span></div>
+    <div class="stat-value" style="font-size:20px">${maxRoom.icon} ${maxRoom.name}</div>
+    <div class="stat-label">${calcRoomDaily(maxRoom).toFixed(2)} kWh/day</div>
+  </div>
+  <div class="stat-card violet animate-in delay-4">
+    <div class="stat-header"><span class="stat-icon">✅</span><span class="stat-badge down">Efficient</span></div>
+    <div class="stat-value" style="font-size:20px">${minRoom.icon} ${minRoom.name}</div>
+    <div class="stat-label">${calcRoomDaily(minRoom).toFixed(2)} kWh/day</div>
+  </div>`;
+
+// Room Cards
+function buildRoomCards() {
+  document.getElementById('roomsGrid').innerHTML = rooms.map(room => {
+    const daily = calcRoomDaily(room);
+    const pct = ((daily/totalDaily)*100).toFixed(0);
+    const monthlyCost = (calcRoomMonthly(room) * RATE_PER_KWH).toFixed(0);
+    const apps = room.appliances.map(a=>`
+      <div class="appliance-item">
+        <span class="app-name">${a.name}</span>
+        <span class="app-watts" style="color:${room.color}">${a.watts}W · ${a.hoursPerDay}h/day</span>
+      </div>`).join('');
+    return `
+    <div class="room-card animate-in">
+      <div class="room-card-header">
+        <div class="room-icon-wrap" style="background:${room.color}22">${room.icon}</div>
+        <div><h4>${room.name}</h4><p>${room.appliances.length} appliances</p></div>
+      </div>
+      <div class="room-stat-row">
+        <div class="room-stat">
+          <span style="color:${room.color}">${daily.toFixed(2)}</span>
+          <span>kWh / day</span>
+        </div>
+        <div class="room-stat" style="text-align:right">
+          <span>₹${monthlyCost}</span>
+          <span>/ month est.</span>
+        </div>
+      </div>
+      <div class="room-progress-bar">
+        <div class="room-progress-fill" style="width:${pct}%;background:${room.color}"></div>
+      </div>
+      <div style="font-size:11px;color:var(--text-dim);margin-top:4px">${pct}% of total usage</div>
+      <div class="appliance-list">${apps}</div>
+    </div>`;
+  }).join('');
+}
+
+// Table View
+function buildRoomTable() {
+  document.getElementById('roomsTableBody').innerHTML = rooms.map(room => {
+    const d = calcRoomDaily(room);
+    const m = d*30; const y = d*365;
+    const cost = (m*RATE_PER_KWH).toFixed(0);
+    return `<tr>
+      <td><span style="color:${room.color}">${room.icon} ${room.name}</span></td>
+      <td>${room.appliances.length}</td>
+      <td>${d.toFixed(2)}</td>
+      <td>${m.toFixed(1)}</td>
+      <td>${y.toFixed(0)}</td>
+      <td>₹${cost}</td>
+    </tr>`;
+  }).join('');
+}
+
+// Charts
+let chartsBuilt = false;
+function buildCharts() {
+  if (chartsBuilt) return; chartsBuilt = true;
+  const labels = rooms.map(r=>r.name);
+  const dailyVals = rooms.map(r=>+calcRoomDaily(r).toFixed(2));
+  const colors = rooms.map(r=>r.color);
+  const costVals = rooms.map(r=>(calcRoomMonthly(r)*RATE_PER_KWH).toFixed(0));
+
+  new Chart(document.getElementById('roomBarChart'),{
+    type:'bar', data:{labels, datasets:[{label:'kWh/day',data:dailyVals,backgroundColor:colors.map(c=>c+'66'),borderColor:colors,borderWidth:2,borderRadius:6}]},
+    options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{font:cf},grid:{color:'rgba(255,255,255,0.04)'}},y:{ticks:{font:cf}}}}
+  });
+  new Chart(document.getElementById('roomCostChart'),{
+    type:'bar', data:{labels, datasets:[{label:'₹/month',data:costVals,backgroundColor:colors.map(c=>c+'55'),borderColor:colors,borderWidth:2,borderRadius:6}]},
+    options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{font:cf}},y:{ticks:{font:cf},grid:{color:'rgba(255,255,255,0.04)'}}}}
+  });
+
+  // Appliance chart
+  const appLabels=[], appVals=[], appColors=[];
+  rooms.forEach(r=>r.appliances.forEach(a=>{appLabels.push(a.name);appVals.push(a.watts);appColors.push(r.color+'99');}));
+  new Chart(document.getElementById('applianceChart'),{
+    type:'bar', data:{labels:appLabels, datasets:[{label:'Watts',data:appVals,backgroundColor:appColors,borderRadius:4}]},
+    options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{font:cf,maxRotation:45}},y:{ticks:{font:cf},grid:{color:'rgba(255,255,255,0.04)'}}}}
+  });
+}
+
+function setView(v) {
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',['cards','table','chart'][i]===v));
+  document.getElementById('viewCards').style.display = v==='cards'?'':'none';
+  document.getElementById('viewTable').style.display = v==='table'?'':'none';
+  document.getElementById('viewChart').style.display = v==='chart'?'':'none';
+  if(v==='chart') buildCharts();
+}
+
+buildRoomCards();
+buildRoomTable();
+</script>
+</body>
+</html>

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<!-- CO2 & CO3: Semantic HTML, JS Data Processing - Billing Page -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EnergyIQ – Billing</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="app-layout">
+
+  <nav class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-brand">
+        <div class="brand-icon">⚡</div>
+        <div class="brand-name">Energy<span style="color:var(--green)">IQ</span></div>
+      </div>
+    </div>
+    <div class="sidebar-user">
+      <div class="user-avatar-circle user-avatar"></div>
+      <div class="sidebar-user-info">
+        <div class="user-name">Loading...</div>
+        <div class="user-flat">—</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-title">Main</div>
+      <a class="nav-item" href="dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+      <a class="nav-item" href="rooms.html"><span class="nav-icon">🏠</span> Room Analysis</a>
+      <a class="nav-item active" href="billing.html"><span class="nav-icon">💰</span> Billing</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn-logout" onclick="logout()">🚪 Sign Out</button>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1>Billing &amp; Comparison</h1>
+        <p>Monthly bill analysis, trends and history</p>
+      </div>
+      <div class="topbar-right">
+        <div style="font-size:13px;color:var(--text-dim)">Rate: ₹8.50/kWh + GST</div>
+      </div>
+    </header>
+
+    <div class="page-body">
+
+      <!-- BILL COMPARISON CARDS -->
+      <div class="bill-compare" id="billCompare"></div>
+
+      <!-- BILL BREAKDOWN + TREND -->
+      <div class="grid-2">
+        <div class="chart-card animate-in">
+          <div class="chart-card-header">
+            <div><h3>Current Bill Breakdown</h3><p>This month's charges</p></div>
+          </div>
+          <div class="chart-container" style="display:flex;align-items:center;justify-content:center;min-height:200px">
+            <canvas id="billBreakChart" style="max-height:220px;max-width:260px"></canvas>
+          </div>
+          <div id="billBreakTable" style="margin-top:16px"></div>
+        </div>
+
+        <div class="chart-card animate-in delay-1">
+          <div class="chart-card-header">
+            <div><h3>12-Month Bill Trend</h3><p>Total bill amount (₹) per month</p></div>
+          </div>
+          <div class="chart-container"><canvas id="billTrendChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- SAVINGS TIPS -->
+      <div class="chart-card animate-in" style="margin-bottom:24px">
+        <div class="chart-card-header">
+          <div><h3>💡 Savings Opportunities</h3><p>Based on your usage pattern</p></div>
+          <div id="totalSavings" style="font-family:'Exo 2',sans-serif;font-size:20px;font-weight:700;color:var(--green)"></div>
+        </div>
+        <div id="savingsTips" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"></div>
+      </div>
+
+      <!-- PAYMENT HISTORY TABLE -->
+      <div class="chart-card animate-in">
+        <div class="chart-card-header">
+          <div><h3>📋 Billing History</h3><p>Last 12 months</p></div>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="data-table" id="historyTable">
+            <thead><tr>
+              <th>Month</th>
+              <th>Usage (kWh)</th>
+              <th>Energy Charges (₹)</th>
+              <th>Fixed Charges (₹)</th>
+              <th>GST 18% (₹)</th>
+              <th>Total Bill (₹)</th>
+              <th>vs Prev Month</th>
+              <th>Status</th>
+            </tr></thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="js/auth.js"></script>
+<script src="js/data.js"></script>
+<!-- CO3 & CO4: JavaScript Billing Logic + DOM -->
+<script>
+const user = checkAuth();
+populateUserInfo();
+
+Chart.defaults.color = '#64748b';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+const cf = {family:"'DM Sans',sans-serif",size:11};
+
+const history = getBillingHistory(user.username);
+const thisM = history[history.length-1];
+const lastM = history[history.length-2];
+const diff  = thisM.bill.total - lastM.bill.total;
+const pct   = ((diff/lastM.bill.total)*100).toFixed(1);
+const isUp  = diff > 0;
+
+// Bill compare cards
+document.getElementById('billCompare').innerHTML = `
+  <div class="bill-card animate-in">
+    <div class="bill-month">Last Month — ${lastM.label}</div>
+    <div class="bill-amount"><span class="currency">₹</span>${lastM.bill.total.toFixed(2)}</div>
+    <div class="bill-kwh">${lastM.kwh.toFixed(1)} kWh consumed</div>
+    <div style="margin-top:12px;font-size:12px;color:var(--text-dim)">
+      Energy: ₹${lastM.bill.energy} &nbsp;|&nbsp; Tax: ₹${lastM.bill.tax}
+    </div>
+  </div>
+  <div class="bill-card animate-in delay-1">
+    <div class="bill-diff">
+      <div class="diff-arrow">${isUp ? '📈' : '📉'}</div>
+      <div class="diff-pct" style="color:${isUp?'var(--red)':'var(--green)'}">${isUp?'+':''}${pct}%</div>
+      <div class="diff-label">Change from last month</div>
+      <div style="font-family:'Exo 2',sans-serif;font-size:18px;font-weight:700;color:${isUp?'var(--red)':'var(--green)'}">
+        ${isUp?'+':'-'}₹${Math.abs(diff).toFixed(2)}
+      </div>
+      <div style="font-size:12px;color:var(--text-dim);text-align:center;margin-top:8px">
+        ${isUp ? '⚠️ Bill increased. Check high-usage appliances.' : '✅ Great! You saved money this month.'}
+      </div>
+    </div>
+  </div>
+  <div class="bill-card highlight animate-in delay-2">
+    <div class="bill-month">This Month — ${thisM.label}</div>
+    <div class="bill-amount" style="color:var(--green)"><span class="currency" style="color:var(--text-dim)">₹</span>${thisM.bill.total.toFixed(2)}</div>
+    <div class="bill-kwh">${thisM.kwh.toFixed(1)} kWh consumed</div>
+    <div style="margin-top:12px;font-size:12px;color:var(--text-dim)">
+      Energy: ₹${thisM.bill.energy} &nbsp;|&nbsp; Tax: ₹${thisM.bill.tax}
+    </div>
+    <div style="margin-top:8px">
+      <span class="status-badge paid">Current Bill</span>
+    </div>
+  </div>`;
+
+// Bill breakdown doughnut
+const b = thisM.bill;
+new Chart(document.getElementById('billBreakChart'),{
+  type:'doughnut',
+  data:{
+    labels:['Energy Charges','Fixed Charges','GST 18%'],
+    datasets:[{
+      data:[b.energy,b.fixed,b.tax],
+      backgroundColor:['rgba(0,255,136,0.7)','rgba(56,189,248,0.7)','rgba(251,191,36,0.7)'],
+      borderColor:['#0a0e18'], borderWidth:2
+    }]
+  },
+  options:{responsive:true,cutout:'65%',plugins:{legend:{position:'bottom',labels:{font:cf,padding:10,color:'#94a3b8'}}}}
+});
+
+document.getElementById('billBreakTable').innerHTML = `
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+    ${[['⚡ Energy Charges',`₹${b.energy}`,'var(--green)'],
+       ['🔌 Fixed Charges',`₹${b.fixed}`,'var(--blue)'],
+       ['🧾 GST (18%)',`₹${b.tax}`,'var(--amber)'],
+       ['💰 Total',`₹${b.total.toFixed(2)}`,'var(--text)']
+      ].map(([l,v,c])=>`
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--card2);border-radius:8px;font-size:13px">
+        <span style="color:var(--text-mid)">${l}</span>
+        <span style="font-family:'Exo 2',sans-serif;font-weight:700;color:${c}">${v}</span>
+      </div>`).join('')}
+  </div>`;
+
+// 12-month trend chart
+new Chart(document.getElementById('billTrendChart'),{
+  type:'line',
+  data:{
+    labels: history.map(h=>h.label),
+    datasets:[{
+      label:'Total Bill (₹)',
+      data: history.map(h=>h.bill.total.toFixed(2)),
+      borderColor:'rgba(0,255,136,0.9)',
+      backgroundColor:'rgba(0,255,136,0.07)',
+      tension:0.4, fill:true, pointRadius:4,
+      pointBackgroundColor:'rgba(0,255,136,1)'
+    },{
+      label:'Energy Charges (₹)',
+      data: history.map(h=>h.bill.energy),
+      borderColor:'rgba(56,189,248,0.7)',
+      backgroundColor:'transparent',
+      tension:0.4, pointRadius:3, borderDash:[4,4]
+    }]
+  },
+  options:{responsive:true,plugins:{legend:{labels:{font:cf,color:'#94a3b8'}}},
+    scales:{x:{ticks:{font:cf}},y:{ticks:{font:cf,callback:v=>'₹'+v},grid:{color:'rgba(255,255,255,0.04)'}}}}
+});
+
+// Savings Tips
+const rooms = getRoomsForUser(user.username);
+const tips = [
+  {icon:'❄️', tip:'Set AC to 24°C instead of 18°C', save: 320, effort:'Easy'},
+  {icon:'💡', tip:'Replace remaining bulbs with LEDs', save: 85, effort:'Easy'},
+  {icon:'🌙', tip:'Shift washing machine to off-peak hours', save: 60, effort:'Easy'},
+  {icon:'🔌', tip:'Unplug chargers & idle electronics', save: 45, effort:'Easy'},
+  {icon:'⏰', tip:'Use AC timer — avoid overnight full-run', save: 280, effort:'Medium'},
+  {icon:'🌿', tip:'Install solar panel (5kW system)', save: 1800, effort:'Investment'},
+];
+const totalSave = tips.reduce((s,t)=>s+t.save,0);
+document.getElementById('totalSavings').textContent = `Potential savings: ₹${totalSave}/mo`;
+document.getElementById('savingsTips').innerHTML = tips.map(t=>`
+  <div style="display:flex;align-items:flex-start;gap:10px;padding:14px;background:var(--card2);border-radius:10px;border:1px solid var(--border)">
+    <div style="font-size:20px;margin-top:2px">${t.icon}</div>
+    <div style="flex:1">
+      <div style="font-size:13px;font-weight:500;margin-bottom:4px">${t.tip}</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span style="font-family:'Exo 2',sans-serif;font-weight:700;color:var(--green);font-size:14px">₹${t.save}/mo</span>
+        <span style="font-size:11px;padding:2px 8px;border-radius:50px;background:var(--card);color:var(--text-dim)">${t.effort}</span>
+      </div>
+    </div>
+  </div>`).join('');
+
+// Billing history table
+const statuses = ['paid','paid','paid','paid','paid','paid','paid','paid','paid','paid','paid','pending','paid'];
+document.getElementById('historyBody').innerHTML = history.slice().reverse().map((h,i)=>{
+  const prev = history[history.length - 2 - i];
+  const change = prev ? (((h.bill.total - prev.bill.total)/prev.bill.total)*100).toFixed(1) : '—';
+  const up = prev ? h.bill.total > prev.bill.total : null;
+  const status = i===0 ? 'pending' : 'paid';
+  return `<tr>
+    <td style="font-weight:600">${h.label}</td>
+    <td>${h.kwh.toFixed(1)}</td>
+    <td>₹${h.bill.energy}</td>
+    <td>₹${h.bill.fixed}</td>
+    <td>₹${h.bill.tax}</td>
+    <td style="font-family:'Exo 2',sans-serif;font-weight:700">₹${h.bill.total.toFixed(2)}</td>
+    <td>${prev ? `<span style="color:${up?'var(--red)':'var(--green)'}">${up?'↑':'↓'}${Math.abs(change)}%</span>` : '—'}</td>
+    <td><span class="status-badge ${status}">${status.charAt(0).toUpperCase()+status.slice(1)}</span></td>
+  </tr>`;
+}).join('');
+</script>
+</body>
+</html>

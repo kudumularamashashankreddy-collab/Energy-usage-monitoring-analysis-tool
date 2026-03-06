@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<!-- CO1 & CO2: HTML Structure, Semantic Tags, CSS Layouts -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EnergyIQ – Dashboard</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="app-layout">
+
+  <!-- CO2: Semantic Navigation -->
+  <nav class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-brand">
+        <div class="brand-icon">⚡</div>
+        <div class="brand-name">Energy<span style="color:var(--green)">IQ</span></div>
+      </div>
+    </div>
+    <div class="sidebar-user">
+      <div class="user-avatar-circle user-avatar"></div>
+      <div class="sidebar-user-info">
+        <div class="user-name">Loading...</div>
+        <div class="user-flat">—</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-title">Main</div>
+      <a class="nav-item active" href="dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+      <a class="nav-item" href="rooms.html"><span class="nav-icon">🏠</span> Room Analysis</a>
+      <a class="nav-item" href="billing.html"><span class="nav-icon">💰</span> Billing</a>
+      <div class="nav-section-title" style="margin-top:8px">Alerts</div>
+      <a class="nav-item" href="dashboard.html#alerts"><span class="nav-icon">🔔</span> Alerts <span class="nav-badge" id="alertCount">3</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn-logout" onclick="logout()">🚪 Sign Out</button>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1>Energy Dashboard</h1>
+        <p id="dateSubtitle">Loading...</p>
+      </div>
+      <div class="topbar-right">
+        <div class="live-badge"><div class="live-dot"></div> Live</div>
+        <div style="font-size:13px;color:var(--text-dim)" id="lastUpdated">—</div>
+      </div>
+    </header>
+
+    <div class="page-body">
+
+      <!-- STAT CARDS -->
+      <div class="stats-grid">
+        <div class="stat-card green animate-in delay-1">
+          <div class="stat-header">
+            <span class="stat-icon">⚡</span>
+            <span class="stat-badge up" id="todayBadge">—</span>
+          </div>
+          <div class="stat-value" id="todayKwh">—<span>kWh</span></div>
+          <div class="stat-label">Today's Usage</div>
+        </div>
+        <div class="stat-card blue animate-in delay-2">
+          <div class="stat-header">
+            <span class="stat-icon">📅</span>
+            <span class="stat-badge" id="monthBadge">—</span>
+          </div>
+          <div class="stat-value" id="monthKwh">—<span>kWh</span></div>
+          <div class="stat-label">This Month</div>
+        </div>
+        <div class="stat-card amber animate-in delay-3">
+          <div class="stat-header">
+            <span class="stat-icon">📆</span>
+            <span class="stat-badge same">YTD</span>
+          </div>
+          <div class="stat-value" id="yearKwh">—<span>kWh</span></div>
+          <div class="stat-label">This Year (YTD)</div>
+        </div>
+        <div class="stat-card violet animate-in delay-4">
+          <div class="stat-header">
+            <span class="stat-icon">💸</span>
+            <span class="stat-badge" id="billBadge">—</span>
+          </div>
+          <div class="stat-value" id="monthBill">—<span>₹</span></div>
+          <div class="stat-label">Estimated Bill</div>
+        </div>
+      </div>
+
+      <!-- CHARTS ROW -->
+      <div class="grid-2">
+        <div class="chart-card animate-in delay-1">
+          <div class="chart-card-header">
+            <div>
+              <h3>Weekly Consumption</h3>
+              <p>Last 7 days — kWh per day</p>
+            </div>
+            <div class="chart-legend">
+              <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>kWh</div>
+            </div>
+          </div>
+          <div class="chart-container"><canvas id="weeklyChart"></canvas></div>
+        </div>
+        <div class="chart-card animate-in delay-2">
+          <div class="chart-card-header">
+            <div>
+              <h3>Monthly Trend</h3>
+              <p>Past 12 months overview</p>
+            </div>
+          </div>
+          <div class="chart-container"><canvas id="monthlyChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- HOURLY + ROOM PIE -->
+      <div class="grid-2">
+        <div class="chart-card animate-in delay-1">
+          <div class="chart-card-header">
+            <div>
+              <h3>Today's Hourly Usage</h3>
+              <p>kWh breakdown by hour</p>
+            </div>
+          </div>
+          <div class="chart-container"><canvas id="hourlyChart"></canvas></div>
+        </div>
+        <div class="chart-card animate-in delay-2">
+          <div class="chart-card-header">
+            <div>
+              <h3>Room-wise Share</h3>
+              <p>Today's consumption split</p>
+            </div>
+          </div>
+          <div class="chart-container" style="display:flex;align-items:center;justify-content:center;min-height:220px;">
+            <canvas id="roomPieChart" style="max-height:230px;max-width:300px;"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALERTS -->
+      <div class="chart-card animate-in" id="alerts">
+        <div class="chart-card-header">
+          <div><h3>🔔 Smart Alerts & Insights</h3><p>AI-powered energy recommendations</p></div>
+        </div>
+        <div id="alertsList"></div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="js/auth.js"></script>
+<script src="js/data.js"></script>
+<!-- CO3 & CO4: JavaScript Programming + DOM -->
+<script>
+const user = checkAuth();
+populateUserInfo();
+
+// Date display
+const now = new Date();
+document.getElementById('dateSubtitle').textContent =
+  now.toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+document.getElementById('lastUpdated').textContent =
+  'Updated: ' + now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+
+// Stat Cards
+const rooms = getRoomsForUser(user.username);
+const todayKwh = +calcTotalDailyKWh(user.username).toFixed(2);
+const monthly  = getMonthlyUsage(user.username);
+const lastMonth= monthly[monthly.length - 2];
+const thisMonth= monthly[monthly.length - 1];
+const ytd      = monthly.slice(-Math.min(now.getMonth()+1,12)).reduce((s,m)=>s+m.kwh,0);
+const bill     = calcBill(thisMonth.kwh);
+const prevBill = calcBill(lastMonth.kwh);
+const billDiff = (((bill.total - prevBill.total)/prevBill.total)*100).toFixed(1);
+
+document.getElementById('todayKwh').innerHTML  = `${todayKwh}<span>kWh</span>`;
+document.getElementById('monthKwh').innerHTML  = `${thisMonth.kwh.toFixed(0)}<span>kWh</span>`;
+document.getElementById('yearKwh').innerHTML   = `${ytd.toFixed(0)}<span>kWh</span>`;
+document.getElementById('monthBill').innerHTML = `${bill.total.toFixed(0)}<span>₹</span>`;
+
+const pctChange = (((thisMonth.kwh-lastMonth.kwh)/lastMonth.kwh)*100).toFixed(1);
+const isUp = pctChange > 0;
+document.getElementById('todayBadge').textContent  = `${isUp?'↑':'↓'}${Math.abs(pctChange)}%`;
+document.getElementById('todayBadge').className    = `stat-badge ${isUp?'up':'down'}`;
+document.getElementById('monthBadge').textContent  = `vs last month`;
+document.getElementById('monthBadge').className    = `stat-badge ${isUp?'up':'down'}`;
+document.getElementById('billBadge').textContent   = `${billDiff>0?'↑':'↓'}${Math.abs(billDiff)}%`;
+document.getElementById('billBadge').className     = `stat-badge ${billDiff>0?'up':'down'}`;
+
+// Chart defaults
+Chart.defaults.color = '#64748b';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+const chartFont = { family:"'DM Sans',sans-serif", size:11 };
+
+// Weekly chart
+const daily = getDailyUsage(user.username);
+new Chart(document.getElementById('weeklyChart'), {
+  type:'bar',
+  data:{
+    labels: daily.map(d=>d.label),
+    datasets:[{
+      label:'kWh',
+      data: daily.map(d=>d.kwh),
+      backgroundColor: daily.map((_,i)=> i===daily.length-1 ? 'rgba(0,255,136,0.8)' : 'rgba(0,255,136,0.25)'),
+      borderColor: 'rgba(0,255,136,0.9)',
+      borderWidth:1, borderRadius:6
+    }]
+  },
+  options:{ responsive:true, plugins:{legend:{display:false}},
+    scales:{ x:{ticks:{font:chartFont}}, y:{ticks:{font:chartFont},grid:{color:'rgba(255,255,255,0.04)'}} }
+  }
+});
+
+// Monthly chart
+new Chart(document.getElementById('monthlyChart'), {
+  type:'line',
+  data:{
+    labels: monthly.map(m=>m.label),
+    datasets:[{
+      label:'kWh',
+      data: monthly.map(m=>m.kwh),
+      borderColor:'rgba(56,189,248,0.9)',
+      backgroundColor:'rgba(56,189,248,0.08)',
+      tension:0.4, fill:true, pointRadius:3,
+      pointBackgroundColor:'rgba(56,189,248,1)'
+    }]
+  },
+  options:{ responsive:true, plugins:{legend:{display:false}},
+    scales:{ x:{ticks:{font:chartFont}}, y:{ticks:{font:chartFont},grid:{color:'rgba(255,255,255,0.04)'}} }
+  }
+});
+
+// Hourly chart
+const hourly = getHourlyUsage(user.username);
+new Chart(document.getElementById('hourlyChart'), {
+  type:'line',
+  data:{
+    labels: hourly.map(h=>h.label),
+    datasets:[{
+      label:'kWh',
+      data: hourly.map(h=>h.kwh),
+      borderColor:'rgba(251,191,36,0.9)',
+      backgroundColor:'rgba(251,191,36,0.07)',
+      tension:0.4, fill:true, pointRadius:0
+    }]
+  },
+  options:{ responsive:true, plugins:{legend:{display:false}},
+    scales:{ x:{ticks:{font:chartFont,maxTicksLimit:8}}, y:{ticks:{font:chartFont},grid:{color:'rgba(255,255,255,0.04)'}} }
+  }
+});
+
+// Room pie chart
+const roomLabels = rooms.map(r=>r.name);
+const roomVals   = rooms.map(r=>+calcRoomDaily(r).toFixed(2));
+const pieColors  = rooms.map(r=>r.color);
+new Chart(document.getElementById('roomPieChart'), {
+  type:'doughnut',
+  data:{ labels:roomLabels, datasets:[{ data:roomVals, backgroundColor:pieColors, borderWidth:2, borderColor:['#141d2e'] }] },
+  options:{
+    responsive:true, cutout:'60%',
+    plugins:{ legend:{ position:'right', labels:{ font:chartFont, padding:12, color:'#94a3b8' } } }
+  }
+});
+
+// Alerts
+const alerts = [
+  {type:'warn', icon:'⚠️', title:'High AC Usage Detected', msg:'AC in Living Room ran 8+ hours yesterday. Consider setting a timer to save ~₹42/month.', time:'2h ago'},
+  {type:'info', icon:'💡', title:`Bill ${billDiff>0?'increased':'decreased'} by ${Math.abs(billDiff)}%`, msg:`Your bill is ₹${Math.abs(bill.total-prevBill.total).toFixed(0)} ${billDiff>0?'more':'less'} than last month. ${billDiff>0?'Review high-usage appliances.':'Great job saving energy!'}`, time:'Today'},
+  {type:'good', icon:'✅', title:'Energy Goal On Track', msg:`You've used ${thisMonth.kwh.toFixed(0)} kWh this month. On pace to stay within budget.`, time:'Today'},
+  {type:'bad',  icon:'🔴', title:'Peak Hour Usage Alert', msg:'Consumption spiked at 7–8 PM. Shift heavy loads to off-peak hours (11 PM – 6 AM) for savings.', time:'Yesterday'},
+];
+document.getElementById('alertCount').textContent = alerts.filter(a=>a.type==='warn'||a.type==='bad').length;
+document.getElementById('alertsList').innerHTML = alerts.map(a=>`
+  <div class="alert-item ${a.type}">
+    <div class="alert-icon">${a.icon}</div>
+    <div class="alert-content"><h5>${a.title}</h5><p>${a.msg}</p></div>
+    <div class="alert-time">${a.time}</div>
+  </div>`).join('');
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<!-- CO1: Internet Fundamentals, HTML & CSS Styling -->
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EnergyIQ – Login</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+  <!-- CO2: HTML Forms & Semantic Tags -->
+  <main class="login-page">
+    <section class="login-left">
+      <div class="grid-bg"></div>
+      <div class="login-left-content">
+        <div class="login-brand">
+          <div class="brand-icon">⚡</div>
+          <div class="brand-name">Energy<span>IQ</span></div>
+        </div>
+        <h1 class="login-headline">
+          Smart <span class="accent">Energy</span><br>
+          Monitoring &<br>Analysis
+        </h1>
+        <p class="login-sub">
+          Monitor power consumption across every room, track daily/monthly/yearly trends,
+          compare bills, and make data-driven decisions to reduce energy costs.
+        </p>
+        <div class="feature-pills">
+          <span class="feature-pill">⚡ Real-time Monitoring</span>
+          <span class="feature-pill">🏠 Room-wise Analysis</span>
+          <span class="feature-pill">📊 Bill Comparison</span>
+          <span class="feature-pill">📅 Yearly Trends</span>
+          <span class="feature-pill">🔔 Smart Alerts</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="login-right">
+      <div class="login-box animate-in">
+        <h2>Welcome Back</h2>
+        <p>Sign in to access your energy dashboard</p>
+
+        <div class="error-msg" id="errorMsg">⚠ Invalid username or password.</div>
+
+        <form id="loginForm" onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label for="username">Username</label>
+            <input type="text" id="username" placeholder="Enter your username" autocomplete="username">
+          </div>
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" placeholder="Enter your password" autocomplete="current-password">
+          </div>
+          <button type="submit" class="btn-login">Sign In →</button>
+        </form>
+
+        <div class="demo-users">
+          <h4>🔑 Demo Accounts — Click to fill</h4>
+          <div class="demo-user" onclick="fillDemo('admin','admin123')">
+            <div class="demo-avatar" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">AU</div>
+            <div class="demo-info">
+              <strong>admin / admin123</strong>
+              <span>Admin — Full system access</span>
+            </div>
+          </div>
+          <div class="demo-user" onclick="fillDemo('john','pass123')">
+            <div class="demo-avatar">JD</div>
+            <div class="demo-info">
+              <strong>john / pass123</strong>
+              <span>John Doe — Flat 101</span>
+            </div>
+          </div>
+          <div class="demo-user" onclick="fillDemo('sarah','pass123')">
+            <div class="demo-avatar" style="background:linear-gradient(135deg,#a78bfa,#ec4899)">SC</div>
+            <div class="demo-info">
+              <strong>sarah / pass123</strong>
+              <span>Sarah Connor — Flat 202</span>
+            </div>
+          </div>
+          <div class="demo-user" onclick="fillDemo('rahul','pass123')">
+            <div class="demo-avatar" style="background:linear-gradient(135deg,#06b6d4,#6366f1)">RS</div>
+            <div class="demo-info">
+              <strong>rahul / pass123</strong>
+              <span>Rahul Sharma — Flat 303</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/auth.js"></script>
+  <!-- CO4: JavaScript Interactivity & DOM -->
+  <script>
+    // Redirect if already logged in
+    if (getCurrentUser()) window.location.href = 'dashboard.html';
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById('username').value.trim();
+      const p = document.getElementById('password').value;
+      const result = login(u, p);
+      if (result.success) {
+        window.location.href = 'dashboard.html';
+      } else {
+        const err = document.getElementById('errorMsg');
+        err.style.display = 'block';
+        setTimeout(() => err.style.display = 'none', 3000);
+      }
+    }
+
+    function fillDemo(u, p) {
+      document.getElementById('username').value = u;
+      document.getElementById('password').value = p;
+    }
+  </script>
+</body>
+
+</html>
